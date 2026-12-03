@@ -1,5 +1,6 @@
 ---
 import "../styles/global.css";
+import DonationWidget from "../components/DonationWidget.astro";
 import LanguageSwitcher from "../components/LanguageSwitcher.astro";
 import { getLang, useTranslations } from "../i18n/ui";
 
@@ -39,5 +40,6 @@ const { title = t("site.title"), description = t("site.description") } =
   <body>
     <LanguageSwitcher />
     <slot />
+    <DonationWidget />
   </body>
 </html>
