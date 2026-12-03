@@ -73,7 +73,9 @@ const t = useTranslations(lang);
     width: 100%;
     max-width: 1440px;
     margin-inline: auto;
-    height: 664px;
+    min-height: 664px;
+    padding-block: 63px 40px;
+    box-sizing: border-box;
   }
 
   /* Decorative background teardrop (Figma node 1:34: left 423, top -354) */
@@ -114,9 +116,9 @@ const t = useTranslations(lang);
 
   /* Content column */
   .hero__content {
-    position: absolute;
-    top: 63px;
-    right: 157px;
+    position: relative;
+    margin-left: auto;
+    margin-right: 157px;
     width: 509px;
     display: flex;
     flex-direction: column;
@@ -186,8 +188,8 @@ const t = useTranslations(lang);
   }
 
   :global(html[lang="en"]) .hero__content {
-    right: auto;
-    left: 157px;
+    margin-right: auto;
+    margin-left: 157px;
     text-align: left;
   }
 
@@ -200,7 +202,7 @@ const t = useTranslations(lang);
   }
 
   /* ---- Responsive: stack into normal flow ---- */
-  @media (max-width: 900px) {
+  @media (max-width: 1100px) {
     .hero__inner {
       height: auto;
       display: flex;
@@ -229,12 +231,15 @@ const t = useTranslations(lang);
 
     .hero__content {
       position: static;
+      margin: 0;
       order: 1;
       width: 100%;
       min-width: 0;
       align-items: center;
       text-align: center;
     }
+
+    :global(html[lang="en"]) .hero__content { margin: 0; }
 
     .hero__headingwrap {
       display: flex;
