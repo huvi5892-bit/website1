@@ -1,12 +1,9 @@
 ---
-import Button from "./Button.astro";
+import DonationCard from "./DonationCard.astro";
 import { useTranslations } from "../i18n/ui";
 
 const t = useTranslations(Astro.currentLocale);
 
-// Nedarim Plus donation page, opened with "standing order" (הוראת קבע) preselected and
-// scrolled straight to the payment-type section (#PaiementType)
-const MONTHLY_URL = "https://www.matara.pro/nedarimplus/online/?mosad=7019349&KevaDefault=1#PaiementType";
 ---
 
 <section class="cta" id="join">
@@ -20,23 +17,8 @@ const MONTHLY_URL = "https://www.matara.pro/nedarimplus/online/?mosad=7019349&Ke
             {t("cta.subtitle2")}
           </p>
         </div>
-        <div class="cta__buttons">
-        <Button
-          label={t("cta.monthly.button")}
-          variant="outline"
-          icon="heart"
-          href={MONTHLY_URL}
-          target="_blank"
-        />
-        <Button
-          label={t("cta.once.button")}
-          variant="outline"
-          icon="heart"
-          href="https://pay.hyp.co.il/cgi-bin/yaadpay/yaadpay3ds.pl?Coin=1&FixTash=False&Info=%FA%F8%E5%EE%E4%20%EC%F2%EE%E5%FA%FA%20%26%2334%3B%EC%F0%F6%E7%20%E0%E7%E9%ED%26%2334%3B&Masof=4502127630&MoreData=True&PageLang=HEB&Postpone=False&ShowEngTashText=True&Tash=1&UTF8out=True&action=pay&freq=1&sendemail=True&tmp=1&signature=6ab2c90e28e782859006f72d8f11a07467e030be0b6018db4ee83fed27e543a2"
-          target="_blank"
-        />
-        </div>
       </div>
+      <div class="cta-progress"><DonationCard /></div>
     </div>
     <hr class="cta__rule" />
   </div>
@@ -65,7 +47,8 @@ const MONTHLY_URL = "https://www.matara.pro/nedarimplus/online/?mosad=7019349&Ke
     background: var(--color-brand);
     display: flex;
     align-items: center;
-    justify-content: flex-start;
+    justify-content: space-between;
+    gap: 40px;
     padding: var(--space-5);
     overflow: clip;
   }
@@ -94,6 +77,14 @@ const MONTHLY_URL = "https://www.matara.pro/nedarimplus/online/?mosad=7019349&Ke
     gap: var(--space-5);
     max-width: 670px;
     text-align: start;
+  }
+
+  .cta-progress { position: relative; z-index: 1; flex: 1; max-width: 510px; min-width: 0; }
+  .cta__content { flex: 1; min-width: 0; }
+  @media (max-width: 1100px) {
+    .cta__card { flex-direction: column; align-items: stretch; gap: 28px; }
+    .cta__content { max-width: none; }
+    .cta-progress { max-width: none; width: 100%; }
   }
 
   .cta__text {
