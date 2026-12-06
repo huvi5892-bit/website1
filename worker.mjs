@@ -107,7 +107,7 @@ export async function readHistory(env, cursor, fetcher = fetch) {
   url.search = new URLSearchParams({Action:'GetHistoryJson',MosadId:MOSAD,
     ApiPassword:env.NEDARIM_API_PASSWORD,LastId:String(cursor),MaxId:'2000'}).toString();
   let response;
-  try { response = await fetcher(url, {redirect:'error',signal:AbortSignal.timeout(20000)}); }
+  try { response = await fetcher(url, {redirect:'manual',signal:AbortSignal.timeout(20000)}); }
   catch { throw new Error('history_unavailable'); }
   if (!response.ok) throw new Error('history_http');
   let rows;
