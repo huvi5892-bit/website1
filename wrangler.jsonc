@@ -1,8 +1,17 @@
 {
   "$schema": "node_modules/wrangler/config-schema.json",
   "name": "website1",
+  "main": "worker.mjs",
   "compatibility_date": "2024-11-01",
   "assets": {
-    "directory": "./dist"
-  }
+    "directory": "./dist",
+    "binding": "ASSETS"
+  },
+  "d1_databases": [
+    {
+      "binding": "DONATIONS_DB",
+      "database_name": "lanetzach-donations",
+      "database_id": "d71e3dbc-088d-435f-99d2-b812e69f453d"
+    }
+  ]
 }
