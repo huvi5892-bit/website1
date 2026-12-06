@@ -1,7 +1,7 @@
 import test from 'node:test';
 import assert from 'node:assert/strict';
 import { DatabaseSync } from 'node:sqlite';
-import worker, { ensureSchema, syncHistory, summary, verifySignature, normalizeHistory, amountInAgorot, transactionTime, CAMPAIGN_START } from '../worker.mjs';
+import worker, { ensureSchema, syncHistory, summary, verifySignature, readHistory, normalizeHistory, amountInAgorot, transactionTime, CAMPAIGN_START } from '../worker.mjs';
 function database() {
   const sqlite=new DatabaseSync(':memory:');
   function prepare(sql,args=[]) {
@@ -103,4 +103,11 @@ test('signed test or recurring-creation webhook cannot directly add money',async
  assert.equal(res.status,200); assert.equal((await summary(env.DONATIONS_DB)).raised,15754);
  const wrong=await signedRequest('{"MosadNumber":"0000000"}');
  assert.equal((await worker.fetch(wrong,env,{waitUntil(){}})).status,400);
+});
+
+test('provider request uses compatible manual redirects and refuses redirect responses',async()=>{
+ await assert.rejects(()=>readHistory({NEDARIM_API_PASSWORD:'test'},0,async(url,options)=>{
+  assert.equal(options.redirect,'manual');
+  return new Response(null,{status:302,headers:{Location:'https://example.com'}});
+ }),/history_http/);
 });
