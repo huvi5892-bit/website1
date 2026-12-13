@@ -5,70 +5,62 @@ import { useTranslations } from "../i18n/ui";
 
 const t = useTranslations(Astro.currentLocale);
 
-// Vertical video columns. Each column shows a poster frame pulled from its own
-// clip; clicking play expands that column sideways and plays the video inline.
-const columns = Array.from({ length: 7 }, (_, i) => ({
-  video: `/assets/mizmar-${i + 1}.mp4`,
-  poster: `/assets/mizmar-${i + 1}.jpg`,
-}));
+const clips = [
+  ...[43, 42, 41, 40, 39].map(n => `/assets/story-${n}`),
+  ...Array.from({ length: 7 }, (_, i) => `/assets/mizmar-${i + 1}`),
+];
+const en = Astro.currentLocale === "en";
+const previous = en ? "Previous video" : "סרטון קודם";
+const next = en ? "Next video" : "סרטון הבא";
 ---
-
 <section class="projects" id="projects">
   <div class="projects__inner">
     <SectionHeading title={t("projects.heading")} />
-
-    <div class="projects__row" data-projects>
-      {
-        columns.map((col, i) => (
-          <div class="project" data-project style={`background-image:url(${col.poster})`}>
-            <video
-              class="project__video"
-              src={col.video}
-              poster={col.poster}
-              preload="none"
-              playsinline
-              controls
-            />
-            <button
-              class="project__play"
-              type="button"
-              aria-label={`${t("projects.playLabel")} ${i + 1}`}
-            >
-              <img src="/assets/play-icon.svg" alt="" />
-            </button>
-            <button class="project__close" type="button" aria-label={t("projects.closeLabel")}>
-              <svg width="18" height="18" viewBox="0 0 24 24" fill="none" aria-hidden="true">
-                <path d="M6 6l12 12M18 6L6 18" stroke="currentColor" stroke-width="2" stroke-linecap="round" />
-              </svg>
-            </button>
-          </div>
-        ))
-      }
+    <div class="gallery">
+      <div class="projects__row">
+        {clips.map((clip, i) => (
+          <button class="project" type="button" data-src={clip + ".mp4"}
+            aria-haspopup="dialog" aria-label={`${t("projects.playLabel")} ${i + 1}`}>
+            <img class="poster" loading="lazy" src={clip + ".jpg"} alt="" />
+            <span class="play"><img src="/assets/play-icon.svg" alt="" /></span>
+          </button>
+        ))}
+      </div>
+      <button type="button" class="scroll back" disabled aria-label={previous}>›</button>
+      <button type="button" class="scroll forward" aria-label={next}>‹</button>
     </div>
-
     <Button label={t("projects.cta")} icon="arrow" href="#join" />
   </div>
 </section>
 
-<!-- Mobile: tapping a clip opens it big in this popup -->
-<div class="pv-modal" id="pv-modal" hidden>
-  <button class="pv-modal__backdrop" type="button" data-pv-close aria-label={t("projects.closeLabel")}></button>
-  <div class="pv-modal__dialog">
-    <button class="pv-modal__close" type="button" data-pv-close aria-label={t("projects.closeLabel")}>
-      <svg width="20" height="20" viewBox="0 0 24 24" fill="none" aria-hidden="true">
-        <path d="M6 6l12 12M18 6L6 18" stroke="currentColor" stroke-width="2" stroke-linecap="round" />
+<dialog id="stories" aria-label={t("projects.heading")} dir="rtl">
+  <video playsinline preload="none"></video>
+  <div class="tracks" aria-hidden="true">{clips.map(() => <span><i /></span>)}</div>
+  <div class="toolbar">
+    <button type="button" class="close" aria-label={t("projects.closeLabel")}>×</button>
+    <bdi aria-live="polite" dir="ltr"></bdi>
+    <button type="button" class="sound" aria-label={en ? "Mute" : "השתקת שמע"} aria-pressed="false">
+      <svg width="22" height="22" viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="2" aria-hidden="true">
+        <path d="M3 9h4l5-4v14l-5-4H3Z" fill="currentColor"/>
+        <path class="waves" d="M16 8q4 4 0 8M19 5q6 7 0 14"/>
+        <path class="silent" d="m16 9 6 6m0-6-6 6"/>
       </svg>
     </button>
-    <video class="pv-modal__video" playsinline controls></video>
+    <button type="button" class="toggle" aria-label={en ? "Pause / play" : "השהיה או ניגון"}>Ⅱ</button>
   </div>
-</div>
-
+  <div class="zones">
+    <button type="button" aria-label={previous} class="prev"><span>›</span></button>
+    <button type="button" aria-label={next} class="next"><span>‹</span></button>
+  </div>
+  <button type="button" class="resume" hidden aria-label={t("projects.playLabel")}>▶</button>
+  <p role="status" hidden>{en ? "Video unavailable. Try the next video." : "הסרטון לא נטען. אפשר לעבור לסרטון הבא."}</p>
+</dialog>
 <style>
   .projects {
     width: 100%;
     background: var(--color-surface);
     padding-block: var(--space-8);
-    padding-inline: var(--layout-gutter);
+    padding-inline: clamp(40px, calc(40vw - 360px), var(--layout-gutter));
   }
 
   .projects__inner {
@@ -80,401 +72,195 @@ const columns = Array.from({ length: 7 }, (_, i) => ({
     gap: var(--space-7);
   }
 
+  .gallery { position:relative; width:100%; }
   .projects__row {
-    width: 100%;
-    display: flex;
-    gap: 18px;
-    align-items: stretch;
+    display:flex; gap:18px; overflow-x:auto; scroll-snap-type:x mandatory;
+    scrollbar-width:none; overscroll-behavior-x:contain;
   }
-
+  .projects__row::-webkit-scrollbar { display:none }
+  button { border:0; padding:0; color:white; cursor:pointer; background:none; }
   .project {
-    /* equal columns that grow/shrink; the active one expands sideways */
-    flex: 1 1 0;
-    min-width: 0;
-    height: 526px;
-    border-radius: var(--radius-full);
-    background-size: cover;
-    background-position: center;
-    position: relative;
-    display: flex;
-    align-items: flex-end;
-    justify-content: center;
-    padding-block-end: var(--space-5);
-    overflow: clip;
-    cursor: pointer;
-    transition: flex-grow 0.45s cubic-bezier(0.22, 1, 0.36, 1),
-      border-radius 0.45s ease;
+    flex:0 0 calc((100% - 108px) / 7); height:526px; position:relative;
+    border-radius:var(--radius-full); overflow:hidden; scroll-snap-align:start;
+    display:flex; align-items:flex-end; justify-content:center; padding-bottom:var(--space-5);
   }
-
-  .project.is-active {
-    /* opens wide, others stay recognisable (not razor-thin slivers) */
-    flex-grow: 10;
-    border-radius: 28px;
-    cursor: default;
+  .project:focus-visible, .zones button:focus-visible { outline:3px solid white; outline-offset:-5px }
+  .poster { position:absolute; inset:0; width:100%; height:100%; object-fit:cover; }
+  .play {
+    position:relative; width:88px; height:88px; padding:13px;
+    border-radius:var(--radius-play); background:var(--color-surface-peach);
   }
-
-  .project__video {
-    position: absolute;
-    inset: 0;
-    z-index: 1;
-    width: 100%;
-    height: 100%;
-    object-fit: cover;
-    border-radius: inherit;
-    background: #000;
-    opacity: 0;
-    pointer-events: none;
-    transition: opacity 0.3s ease;
+  .play img { width:100%; height:100% }
+  .scroll, .toolbar button, .zones span, .resume {
+    display:grid; place-items:center; width:44px; height:44px; border-radius:50%;
+    font:32px/1 Arial; background:rgb(0 0 0 / .46); direction:ltr;
   }
-
-  .project.is-active .project__video {
-    opacity: 1;
-    pointer-events: auto;
+  .scroll { position:absolute; top:50%; transform:translateY(-50%); background:#916320; box-shadow:0 2px 9px #0003 }
+  .scroll:disabled, [hidden], .sound[aria-pressed=false] .silent, .sound[aria-pressed=true] .waves { display:none }
+  .back { inset-inline-start:4px }
+  .forward { inset-inline-end:4px }
+  .gallery:dir(ltr) .scroll { transform:translateY(-50%) rotate(180deg) }
+  @media(max-width:1000px) {
+    .projects { padding-inline:40px }
+    .projects__row { gap:12px }
+    .project { flex-basis:200px; height:440px }
   }
-
-  .project__play {
-    position: relative;
-    z-index: 1;
-    display: flex;
-    align-items: center;
-    justify-content: center;
-    width: 88px;
-    height: 88px;
-    padding: 13px;
-    border: none;
-    border-radius: var(--radius-play);
-    background: var(--color-surface-peach);
-    cursor: pointer;
-    transition: transform 0.15s ease, box-shadow 0.15s ease, opacity 0.2s ease,
-      width 0.4s ease, height 0.4s ease, padding 0.4s ease;
+  @media(max-width:768px) {
+    .projects { padding:64px 24px }
+    .gallery { width:calc(100% + 48px); margin-inline:-24px }
+    .projects__row { padding-inline:24px; scroll-padding-inline:24px }
+    .project { flex-basis:144px; height:360px }
+    .play { width:58px; height:58px; padding:9px }
   }
-
-  /* when a video is open, the other (now-narrow) columns get a proportionally
-     smaller play button so it stays inside the thin pill */
-  .projects__row.has-active .project:not(.is-active) .project__play {
-    width: 46px;
-    height: 46px;
-    padding: 8px;
+  :global(html:has(#stories[open])) { overflow:hidden }
+  dialog {
+    position:fixed; inset:0; margin:auto; padding:0; border:0; background:black; color:white;
+    width:min(100vw,56.25dvh); height:100dvh; max-width:100%; max-height:100%;
+    user-select:none; -webkit-user-select:none; -webkit-touch-callout:none;
   }
-
-  .projects__row.has-active .project:not(.is-active) .project__play img {
-    width: 30px;
-    height: 30px;
-  }
-
-  /* the whole column is clickable, so hovering anywhere on it lifts the button */
-  @media (hover: hover) {
-    .project:not(.is-active):hover .project__play {
-      transform: scale(1.06);
-      box-shadow: 0 8px 20px rgba(0, 0, 0, 0.25);
-    }
-  }
-
-  .project__play:focus-visible {
-    transform: scale(1.06);
-    box-shadow: 0 8px 20px rgba(0, 0, 0, 0.25);
-  }
-
-  .project__play img {
-    width: 62px;
-    height: 62px;
-  }
-
-  .project.is-active .project__play {
-    opacity: 0;
-    pointer-events: none;
-  }
-
-  .project__close {
-    position: absolute;
-    top: 12px;
-    inset-inline-end: 12px;
-    z-index: 3;
-    width: 38px;
-    height: 38px;
-    display: none;
-    align-items: center;
-    justify-content: center;
-    border: none;
-    border-radius: 50%;
-    background: rgba(0, 0, 0, 0.55);
-    color: #fff;
-    cursor: pointer;
-    transition: background 0.2s ease, transform 0.2s ease;
-  }
-
-  .project__close:hover {
-    background: rgba(0, 0, 0, 0.8);
-    transform: scale(1.08);
-  }
-
-  .project.is-active .project__close {
-    display: flex;
-  }
-
-  @media (prefers-reduced-motion: reduce) {
-    .project,
-    .project__video,
-    .project__play,
-    .project__close {
-      transition: none;
-    }
-  }
-
-  /* ---- Mobile / tablet: a swipeable horizontal slider ---- */
-  @media (max-width: 1000px) {
-    .projects__row {
-      flex-wrap: nowrap;
-      justify-content: flex-start;
-      overflow-x: auto;
-      -webkit-overflow-scrolling: touch;
-      gap: 12px;
-      padding-block-end: 10px;
-      scrollbar-width: none;
-    }
-
-    .projects__row::-webkit-scrollbar {
-      display: none;
-    }
-
-    .project {
-      flex: 0 0 200px;
-      height: 440px;
-    }
-
-    /* opened clip expands to a wide rectangle (same height), like desktop */
-    .project.is-active {
-      flex: 0 0 86vw;
-      max-width: 560px;
-      border-radius: 22px;
-    }
-  }
-
-  @media (max-width: 768px) {
-    .projects {
-      padding-block: 64px;
-      padding-inline: 24px;
-    }
-
-    /* full-bleed to both screen edges; first clip still aligns to the content
-       on the right (inline-start), the rest bleed off the left */
-    .projects__row {
-      margin-inline: -24px;
-      padding-inline-start: 24px;
-      padding-inline-end: 0;
-      scroll-padding-inline-start: 24px;
-    }
-
-    /* ~2¼ clips visible; the rest bleed off the left edge */
-    .project {
-      flex: 0 0 144px;
-      height: 360px;
-    }
-
-    .project.is-active {
-      flex: 0 0 84vw;
-      max-width: 400px;
-    }
-
-    .project__play {
-      width: 58px;
-      height: 58px;
-      padding: 9px;
-    }
-
-    .project__play img {
-      width: 40px;
-      height: 40px;
-    }
-
-    /* keep play buttons full size in the slider (no shrink-when-active) */
-    .projects__row.has-active .project:not(.is-active) .project__play {
-      width: 62px;
-      height: 62px;
-      padding: 10px;
-    }
-
-    .projects__row.has-active .project:not(.is-active) .project__play img {
-      width: 42px;
-      height: 42px;
-    }
-  }
-
-  /* ---- Mobile full-screen video popup ---- */
-  .pv-modal {
-    position: fixed;
-    inset: 0;
-    z-index: 1000;
-    display: flex;
-    align-items: center;
-    justify-content: center;
-    padding: 18px;
-    opacity: 0;
-    transition: opacity 0.25s ease;
-  }
-
-  .pv-modal[hidden] {
-    display: none;
-  }
-
-  .pv-modal.is-open {
-    opacity: 1;
-  }
-
-  .pv-modal__backdrop {
-    position: absolute;
-    inset: 0;
-    border: none;
-    padding: 0;
-    background: rgba(20, 15, 8, 0.82);
-    backdrop-filter: blur(4px);
-    -webkit-backdrop-filter: blur(4px);
-    cursor: pointer;
-  }
-
-  .pv-modal__dialog {
-    position: relative;
-    transform: scale(0.95);
-    transition: transform 0.25s cubic-bezier(0.22, 1, 0.36, 1);
-  }
-
-  .pv-modal.is-open .pv-modal__dialog {
-    transform: scale(1);
-  }
-
-  .pv-modal__video {
-    display: block;
-    height: min(84vh, 900px);
-    max-width: 94vw;
-    width: auto;
-    border-radius: 18px;
-    background: #000;
-    box-shadow: 0 30px 80px rgba(0, 0, 0, 0.5);
-  }
-
-  .pv-modal__close {
-    position: absolute;
-    top: 10px;
-    inset-inline-end: 10px;
-    width: 40px;
-    height: 40px;
-    display: flex;
-    align-items: center;
-    justify-content: center;
-    border: none;
-    border-radius: 50%;
-    background: rgba(0, 0, 0, 0.55);
-    color: #fff;
-    cursor: pointer;
-  }
-
-  @media (prefers-reduced-motion: reduce) {
-    .pv-modal,
-    .pv-modal__dialog {
-      transition: none;
-    }
-  }
+  dialog::backdrop { background:rgb(0 0 0 / .93) }
+  @media(max-width:768px), (orientation:landscape) and (max-height:550px) { dialog { width:100vw } }
+  video { width:100%; height:100%; object-fit:contain }
+  .tracks, .toolbar { display:flex; position:absolute; inset-inline:12px; gap:4px; top:max(12px,env(safe-area-inset-top)) }
+  .tracks span { flex:1; height:3px; background:#ffffff60; border-radius:4px; overflow:hidden; box-shadow:0 0 3px #0005 }
+  .tracks i { display:block; height:100%; background:white; transform:scaleX(0); transform-origin:right }
+  .toolbar { margin-top:12px; align-items:center; z-index:1 }
+  .toolbar bdi { margin-inline-end:auto; text-shadow:0 1px 4px black; font:bold 15px Arial }
+  .toolbar .toggle { font-size:19px }
+  .zones { position:absolute; inset:calc(max(12px,env(safe-area-inset-top)) + 58px) 0 0; display:flex; touch-action:none }
+  .zones button { flex:1; display:flex; align-items:center; padding:8px; }
+  .zones .next { justify-content:flex-end }
+  .zones span { pointer-events:none; opacity:.8 }
+  .resume, p { position:absolute; top:50%; left:50%; transform:translate(-50%,-50%); margin:0; }
+  .resume { width:72px; height:72px }
+  p { text-align:center; pointer-events:none }
 </style>
 
 <script>
-  const row = document.querySelector<HTMLElement>("[data-projects]");
+  const row = document.querySelector<HTMLElement>(".projects__row")!;
+  const cards = [...row.querySelectorAll<HTMLButtonElement>(".project")];
+  const back = document.querySelector<HTMLButtonElement>(".gallery .back")!;
+  const forward = document.querySelector<HTMLButtonElement>(".gallery .forward")!;
+  function updateArrows() {
+    const offset = Math.abs(row.scrollLeft);
+    back.disabled = offset < 2;
+    forward.disabled = offset >= row.scrollWidth - row.clientWidth - 2;
+  }
+  function scrollRow(step: number) {
+    const distance = cards[1].offsetLeft - cards[0].offsetLeft;
+    row.scrollBy({ left: step * distance, behavior: matchMedia("(prefers-reduced-motion: reduce)").matches ? "instant" : "smooth" });
+  }
+  back.onclick = () => scrollRow(-1);
+  forward.onclick = () => scrollRow(1);
+  row.addEventListener("scroll", updateArrows);
+  new ResizeObserver(updateArrows).observe(row);
+  updateArrows();
 
-  // ---- Mobile full-screen popup ----
-  const modal = document.getElementById("pv-modal");
-  const modalVideo = modal?.querySelector<HTMLVideoElement>(".pv-modal__video");
-  const isMobile = () => window.matchMedia("(max-width: 1000px)").matches;
-
-  const openModal = (src: string, poster: string | null) => {
-    if (!modal || !modalVideo) return;
-    modalVideo.src = src;
-    if (poster) modalVideo.poster = poster;
-    modal.hidden = false;
-    requestAnimationFrame(() => modal.classList.add("is-open"));
-    document.body.style.overflow = "hidden";
-    modalVideo.play().catch(() => {});
+  const viewer = document.querySelector<HTMLDialogElement>("#stories")!;
+  const video = viewer.querySelector("video")!;
+  const tracks = viewer.querySelectorAll<HTMLElement>(".tracks i");
+  const count = viewer.querySelector("bdi")!;
+  const sound = viewer.querySelector<HTMLButtonElement>(".sound")!;
+  const toggle = viewer.querySelector<HTMLButtonElement>(".toggle")!;
+  const resume = viewer.querySelector<HTMLButtonElement>(".resume")!;
+  const error = viewer.querySelector("p")!;
+  const zones = viewer.querySelector<HTMLElement>(".zones")!;
+  let index = 0;
+  let held = false;
+  let timer = 0;
+  let frame = 0;
+  function controls() {
+    toggle.textContent = video.paused ? "▶" : "Ⅱ";
+    resume.hidden = held || !video.paused || !error.hidden;
+  }
+  function progress() {
+    if (video.duration) tracks[index].style.transform = `scaleX(${video.currentTime / video.duration})`;
+    if (!video.paused && viewer.open) frame = requestAnimationFrame(progress);
+  }
+  function play() {
+    video.play().catch(controls);
+  }
+  function show(n: number) {
+    clearTimeout(timer);
+    held = false;
+    if (n >= cards.length) return viewer.close();
+    index = Math.max(n, 0);
+    error.hidden = true;
+    count.textContent = `${index + 1} / ${cards.length}`;
+    tracks.forEach((bar, i) => bar.style.transform = i < index ? "scaleX(1)" : "scaleX(0)");
+    video.poster = cards[index].querySelector("img")!.src;
+    video.src = cards[index].dataset.src!;
+    play();
+    controls();
+  }
+  cards.forEach((card, i) => card.onclick = () => {
+    viewer.showModal();
+    show(i);
+  });
+  viewer.onclose = () => {
+    clearTimeout(timer);
+    cancelAnimationFrame(frame);
+    video.pause();
+    video.removeAttribute("src");
+    video.load();
   };
-
-  const closeModal = () => {
-    if (!modal || !modalVideo) return;
-    modal.classList.remove("is-open");
-    modalVideo.pause();
-    document.body.style.overflow = "";
-    window.setTimeout(() => {
-      modal.hidden = true;
-      modalVideo.removeAttribute("src");
-      modalVideo.load();
+  viewer.querySelector<HTMLButtonElement>(".close")!.onclick = () => viewer.close();
+  viewer.onclick = e => { if (e.target === viewer) viewer.close() };
+  sound.onclick = () => {
+    video.muted = !video.muted;
+    sound.setAttribute("aria-pressed", String(video.muted));
+  };
+  toggle.onclick = () => video.paused ? play() : video.pause();
+  resume.onclick = play;
+  video.onplay = () => {
+    controls();
+    cancelAnimationFrame(frame);
+    progress();
+  };
+  video.onpause = controls;
+  video.onended = () => { if (viewer.open) show(index + 1) };
+  video.onerror = () => {
+    if (viewer.open) {
+      error.hidden = false;
+      resume.hidden = true;
+    }
+  };
+  document.addEventListener("visibilitychange", () => {
+    if (document.hidden && viewer.open) video.pause();
+  });
+  viewer.onkeydown = e => {
+    if (e.key === "ArrowRight") show(index - 1);
+    if (e.key === "ArrowLeft") show(index + 1);
+    if (e.code === "Space" && e.target === viewer) toggle.click();
+  };
+  // Pointer navigation handles taps, swipes and holds. Keep synthetic clicks for keyboards.
+  const prev = viewer.querySelector<HTMLButtonElement>(".prev")!;
+  const next = viewer.querySelector<HTMLButtonElement>(".next")!;
+  prev.onclick = e => { if (!e.detail) show(index - 1) };
+  next.onclick = e => { if (!e.detail) show(index + 1) };
+  let start = 0;
+  let wasPlaying = false;
+  zones.onpointerdown = e => {
+    if (!e.isPrimary || e.button !== 0) return;
+    zones.setPointerCapture(e.pointerId);
+    start = e.clientX;
+    timer = window.setTimeout(() => {
+      held = true;
+      wasPlaying = !video.paused;
+      video.pause();
     }, 250);
   };
-
-  modal
-    ?.querySelectorAll("[data-pv-close]")
-    .forEach((el) => el.addEventListener("click", closeModal));
-  document.addEventListener("keydown", (e) => {
-    if (e.key === "Escape" && modal && !modal.hidden) closeModal();
-  });
-
-  if (row) {
-    const projects = Array.from(
-      row.querySelectorAll<HTMLElement>("[data-project]")
-    );
-
-    const videoOf = (p: HTMLElement) =>
-      p.querySelector<HTMLVideoElement>(".project__video");
-
-    const activate = (p: HTMLElement) => {
-      projects.forEach((other) => {
-        if (other !== p) {
-          other.classList.remove("is-active");
-          const v = videoOf(other);
-          if (v) v.pause();
-        }
-      });
-      p.classList.add("is-active");
-      row.classList.add("has-active");
-      videoOf(p)?.play().catch(() => {});
-    };
-
-    const deactivate = (p: HTMLElement) => {
-      p.classList.remove("is-active");
-      const v = videoOf(p);
-      if (v) {
-        v.pause();
-        v.currentTime = 0;
-      }
-      if (!row.querySelector(".project.is-active")) {
-        row.classList.remove("has-active");
-      }
-    };
-
-    // expand inline to a wide rectangle (same on mobile and desktop);
-    // on mobile also scroll the opened clip into view within the slider
-    const open = (p: HTMLElement) => {
-      activate(p);
-      if (isMobile()) {
-        p.scrollIntoView({ behavior: "smooth", inline: "center", block: "nearest" });
-      }
-    };
-
-    projects.forEach((p) => {
-      p.querySelector(".project__play")?.addEventListener("click", (e) => {
-        e.stopPropagation();
-        open(p);
-      });
-      p.querySelector(".project__close")?.addEventListener("click", (e) => {
-        e.stopPropagation();
-        deactivate(p);
-      });
-      p.addEventListener("click", () => {
-        if (!p.classList.contains("is-active")) open(p);
-      });
-    });
-
-    // On mobile, start the slider at the first clip (inline-start).
-    // In modern browsers scrollLeft 0 is the inline-start for both directions.
-    const startSlider = () => {
-      if (isMobile()) row.scrollLeft = 0;
-    };
-    startSlider();
-    window.addEventListener("load", startSlider);
-  }
+  zones.onpointerup = zones.onpointercancel = (e: PointerEvent) => {
+    if (!zones.hasPointerCapture(e.pointerId)) return;
+    clearTimeout(timer);
+    if (held) {
+      held = false;
+      if (wasPlaying && !document.hidden) play();
+      controls();
+    } else if (e.type === "pointerup") {
+      const delta = e.clientX - start;
+      const middle = zones.getBoundingClientRect().left + zones.clientWidth / 2;
+      show(index + ((Math.abs(delta) > 40 ? delta > 0 : start < middle) ? 1 : -1));
+    }
+  };
 </script>
